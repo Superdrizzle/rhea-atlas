@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+app/build/
+
+# Android Studio
+*.iml
+.idea/
+
+# Local configuration & secrets (never commit)
+local.properties
+keystore.properties
+*.jks
+*.keystore
+
+# Build outputs & captures
+dist/
+screenshots/
+*.apk
+*.aar
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated tile staging directory (fetch/build scripts) - repo root only
+/assets/
