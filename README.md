@@ -148,3 +148,11 @@ python3 scripts/build_sounds.py   # requires numpy + ffmpeg (libmp3lame)
 **Built by**: Rhea Atlas (Ares Atlas variant)
 **Data sources**: NASA, JPL-Caltech, USGS and mission partners
 **License**: Imagery public domain; Leaflet BSD-2-Clause; audio original procedural sonifications
+
+---
+
+## ☕ Support
+
+If this project helped you, support future releases: **[buymeacoffee.com/Superdrizzle](https://buymeacoffee.com/Superdrizzle)**
+
+<p align="center"><a href="https://buymeacoffee.com/Superdrizzle"><img src="docs/bmc-qr.svg" alt="Buy Me a Coffee QR code" width="180"></a></p>
