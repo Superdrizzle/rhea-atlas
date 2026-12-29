@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         // The page and every subresource come from the local APK asset directory.
         settings.setAllowFileAccessFromFileURLs(true);
-        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(true); // update check fetches GitHub Releases
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
@@ -67,6 +67,21 @@ public class MainActivity extends Activity {
         settings.setSafeBrowsingEnabled(false);
 
         WebView.setWebContentsDebuggingEnabled(true);
+
+        web.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            android.app.DownloadManager.Request req =
+                    new android.app.DownloadManager.Request(Uri.parse(url));
+            req.setMimeType("application/vnd.android.package-archive");
+            req.setTitle("Rhea Atlas update");
+            req.setDescription("Downloading update, tap when finished to install.");
+            req.setNotificationVisibility(
+                    android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS,
+                    Uri.parse(url).getLastPathSegment());
+            android.app.DownloadManager dm = (android.app.DownloadManager)
+                    getSystemService(android.content.Context.DOWNLOAD_SERVICE);
+            if (dm != null) dm.enqueue(req);
+        });
 
         web.addJavascriptInterface(new Bridge(), "Android");
 
