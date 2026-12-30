@@ -1,4 +1,4 @@
-# Rhea Atlas 1.0.0 — Google Maps for Rhea
+# Rhea Atlas 1.0.2 — Google Maps for Rhea
 
 An offline-first Rhea atlas for Android phones, tablets and Android TV. Built from real NASA orbital imagery, with 12 curated sites and six **original procedural ambient sonifications** synthesized offline — clearly labelled as sonifications, not spacecraft recordings.
 
@@ -51,7 +51,8 @@ Clip descriptions:
 
 ### Layers Panel
 
-- Surface styles (Natural / Vivid / Mono scan), Inktomi detail zoom toggle, mission & landmark pins toggle, all persisted in `localStorage`.
+- Surface styles (Natural / Vivid / Mono scan), Inktomi detail zoom toggle, 🛰 High-res images toggle, mission & landmark pins toggle, all persisted in `localStorage`.
+- **High-res streaming (v1.0.2)** — turn on 🛰 High-res images in Layers: every one of the 12 places streams a Cassini hero image + 2-image gallery (36 NASA/JPL-Caltech/SSI images, tap for lightbox) directly from NASA image servers. Named-feature images where NASA titles name the feature (Inktomi, Tirawa, wispy terrain); other places use honestly titled regional Cassini views. Credits: `docs/highres/CREDITS.json`.
 
 ### About & Sources
 

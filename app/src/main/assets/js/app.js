@@ -41,12 +41,13 @@
   var searchFilter = 'all', resultList = [], activeIndex = 0, toastTimer = null, hintDismissed = false;
   var STYLE_NAMES = { natural: 'Natural', vivid: 'Vivid', mono: 'Mono scan' };
 
-  var state = { style: 'natural', hires: true, pins: true };
+  var state = { style: 'natural', hires: true, pins: true, highres: false };
   try {
     var saved = JSON.parse(localStorage.getItem('rhea-atlas-prefs') || '{}');
     if (saved && STYLE_NAMES[saved.style]) state.style = saved.style;
     if (typeof saved.hires === 'boolean') state.hires = saved.hires;
     if (typeof saved.pins === 'boolean') state.pins = saved.pins;
+    if (typeof saved.highres === 'boolean') state.highres = saved.highres;
   } catch (e) { /* storage unavailable — use defaults */ }
 
   function savePrefs() {
@@ -214,6 +215,46 @@
     $('coordText').textContent = fmtCoord(c.lat, c.lng);
   }
 
+  // ---------- High-res streamed Cassini images ----------
+  function galleryItems(p){ return (window.RHEA_GALLERY||{})[p.id]||[]; }
+  function streamPlaceImage(p){
+    var img=$('placeImg'); if(!img) return;
+    var items=p?galleryItems(p):[];
+    if(!state.highres||!items.length){ img.hidden=true; img.removeAttribute('src'); return; }
+    img.hidden=true;
+    img.onload=function(){ img.hidden=false; };
+    img.onerror=function(){ img.hidden=true; toast('🛰 High-res image unavailable (offline?)'); };
+    img.alt=p.name+' — '+items[0].title+' · NASA '+items[0].nasa_id;
+    img.src=items[0].url;
+  }
+  function renderGallery(p){
+    var box=$('placeGallery'); if(!box) return;
+    var items=p?galleryItems(p):[];
+    if(!items.length){ box.hidden=true; box.innerHTML=''; return; }
+    box.hidden=false;
+    if(!state.highres){
+      box.innerHTML='<figure style="flex:1 1 auto"><figcaption style="font-size:11px">📷 '+items.length+' high-res Cassini images — turn on 🛰 High-res images in Layers to stream them</figcaption></figure>';
+      return;
+    }
+    box.innerHTML=items.map(function(it,i){
+      return '<figure data-i="'+i+'"><img loading="lazy" src="'+it.url+'" alt="'+esc(it.title)+'"><figcaption>'+esc(it.title)+' · NASA '+esc(it.nasa_id)+'</figcaption></figure>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('figure'),function(fig){
+      fig.addEventListener('click',function(){
+        var it=items[Number(fig.getAttribute('data-i'))];
+        $('lightboxImg').src=it.url; $('lightboxCap').textContent=it.title+' · NASA/JPL-Caltech/SSI · '+it.nasa_id;
+        $('lightbox').hidden=false;
+      });
+    });
+  }
+  function setHighres(on,announce){
+    state.highres=!!on; savePrefs();
+    var sw=$('toggleHighres');
+    if(sw){ sw.classList.toggle('on',state.highres); sw.setAttribute('aria-checked',state.highres?'true':'false'); }
+    if(selectedId){ streamPlaceImage(byId[selectedId]); renderGallery(byId[selectedId]); }
+    if(announce) toast(state.highres?'🛰 High-res streaming on':'🛰 High-res streaming off');
+  }
+
   // ---------- Place card ----------
   function selectPlace(id, opts) {
     opts = opts || {};
@@ -241,6 +282,8 @@
       cardAudio.setAttribute('aria-label', 'Listen to ' + placeClips.length + ' original procedural sonifications for ' + p.name);
     }
     updateCardAudio();
+    streamPlaceImage(p);
+    renderGallery(p);
 
     var card = $('placeCard');
     card.classList.add('open');
@@ -822,6 +865,8 @@
       if (opt) setStyle(opt.getAttribute('data-style'), true);
     });
     $('toggleHires').addEventListener('click', function () { setHires(!state.hires, true); });
+    $('toggleHighres').addEventListener('click', function () { setHighres(!state.highres, true); });
+    $('lightbox').addEventListener('click', function () { $('lightbox').hidden = true; });
     $('toggleMarkers').addEventListener('click', function () { setPins(!state.pins, true); });
     $('aboutBtn').addEventListener('click', openAbout);
     $('aboutClose').addEventListener('click', closeAbout);
@@ -885,6 +930,8 @@
     });
     $('toggleHires').classList.toggle('on', state.hires);
     $('toggleHires').setAttribute('aria-checked', state.hires ? 'true' : 'false');
+    $('toggleHighres').classList.toggle('on', state.highres);
+    $('toggleHighres').setAttribute('aria-checked', state.highres ? 'true' : 'false');
     $('toggleMarkers').classList.toggle('on', state.pins);
     $('toggleMarkers').setAttribute('aria-checked', state.pins ? 'true' : 'false');
 

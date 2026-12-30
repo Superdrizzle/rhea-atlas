@@ -3,7 +3,7 @@
 // release exists and stays silent when offline or up to date.
 (function () {
   "use strict";
-  var APP_VERSION = "1.0.1";
+  var APP_VERSION = "1.0.2";
   var REPO = "Superdrizzle/rhea-atlas";
   function newer(a, b) {
     var pa = a.split(".").map(Number), pb = b.split(".").map(Number);
