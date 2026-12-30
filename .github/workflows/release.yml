@@ -1,57 +1,70 @@
 name: Build and release APK
-
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release (e.g. 1.0.1)"
+        description: Version (e.g. 1.0.2)
         required: true
+        default: '1.0.2'
   push:
-    tags: ["v*"]
-
+    tags: ['v*']
 permissions:
   contents: write
-
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unpack bundled assets if present
+        run: |
+          shopt -s nullglob
+          for z in assets-*.zip; do echo "unpacking $z"; unzip -o -q "$z"; rm "$z"; done
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add -A
+            git commit -m "Unpack bundled Rhea Atlas assets"
+            git push
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-      - name: Restore signing keystore from secrets
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build APK (signed if secrets set, debug fallback)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::KEYSTORE_BASE64 secret is not set"; exit 1; fi
-          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
-          cat > keystore.properties <<EOF
-          storeFile=release.keystore
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "Signing secrets present: building signed release"
+            echo "$KEYSTORE_BASE64" | base64 -d > keystore.jks
+            cat > keystore.properties <<PROP
+          storeFile=../keystore.jks
           storePassword=$KEYSTORE_PASSWORD
           keyAlias=$KEY_ALIAS
           keyPassword=$KEY_PASSWORD
-          EOF
-      - name: Build release APK
-        run: ./gradlew assembleRelease --no-daemon
-      - name: Name APK
-        id: apk
-        run: |
-          VERSION="${{ inputs.version }}"
-          if [ -z "$VERSION" ]; then VERSION="${GITHUB_REF_NAME#v}"; fi
-          cp app/build/outputs/apk/release/app-release.apk "RheaAtlas-$VERSION.apk"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
+          PROP
+            gradle assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "RheaAtlas-$VERSION.apk"
+          else
+            echo "Signing secrets missing: building debug fallback"
+            gradle assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "RheaAtlas-$VERSION.apk"
+          fi
+          ls -lh "RheaAtlas-$VERSION.apk"
+      - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.apk.outputs.version }}
-          name: Rhea Atlas v${{ steps.apk.outputs.version }}
-          files: RheaAtlas-${{ steps.apk.outputs.version }}.apk
+          tag_name: v${{ env.VERSION }}
+          name: Rhea Atlas v${{ env.VERSION }}
           body: |
-            Rhea Atlas — offline NASA Cassini map of Rhea, Android 8.0+.
-
-            Install: download the APK below and tap it. Updates: the app checks here and offers one-tap download.
+            Rhea Atlas v${{ env.VERSION }} — high-res Cassini images streaming for all 12 places (Layers → High-res images).
+            Debug-signed if signing secrets are not set; signed release when they are.
+          files: RheaAtlas-${{ env.VERSION }}.apk
