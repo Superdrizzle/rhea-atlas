@@ -590,7 +590,7 @@
         '<span class="ap-item-tag ' + esc(s.placeId) + '">' + esc(s.place) + '</span></span>' +
       '</button>';
     }).join('');
-    loadAudioTrack(0, false);
+    loadAudioTrack(Math.max(0, sounds.findIndex(function (x) { return x.ambient; })), false);
   }
 
   function renderAudioWave(s) {
@@ -676,6 +676,10 @@
     audioIdx = idx;
     audioLoadedIdx = idx;
     el.src = s.src;
+    // Ambient track (Inktomi Ice Rays) loops at 30% in background;
+    // manually chosen clips play once at full volume.
+    el.loop = !!s.ambient;
+    el.volume = s.ambient ? 0.3 : 1;
     try { el.load(); } catch (e) { /* ignore */ }
     $('audioTitle').textContent = s.title;
     $('audioMeta').textContent = s.instrument + ' · ' + s.when;
@@ -986,6 +990,9 @@
     initMap();
     buildSoundUi();
     wireEvents();
+    // Autoplay ambient Rhea audio at 30% in background on startup
+    // (WebView allows; browsers may require first tap — playAudio toasts then).
+    if (sounds.length) loadAudioTrack(Math.max(0, sounds.findIndex(function (x) { return x.ambient; })), true);
 
     // Developer diagnostics for WebView logcat.
     window.addEventListener('error', function (e) {

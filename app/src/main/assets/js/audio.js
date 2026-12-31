@@ -12,8 +12,9 @@ window.RHEA_SOUNDS = [
     "instrument": "Procedural sonification · ice-shell shimmer",
     "when": "Inktomi · 47 km ray crater",
     "credit": "Original procedural sonification · not a NASA recording",
-    "desc": "Clear, glassy partials and soft sparkles sketch the bright icy rays radiating from Inktomi crater. A quiet pad keeps the texture open and cold. Original procedural sonification, synthesized offline — not a spacecraft recording.",
+    "desc": "Clear, glassy partials and soft sparkles sketch the bright icy rays radiating from Inktomi crater. A quiet pad keeps the texture open and cold. This track loops at 30% volume in the background while the app is open. Original procedural sonification, synthesized offline — not a spacecraft recording.",
     "src": "sounds/01-inktomi-rays.mp3",
+    "ambient": true,
     "duration": 30.0,
     "peaks": [
       18,

@@ -522,6 +522,7 @@ def build(clips, out_dir, js_out, var_name, header):
             "credit": c["credit"],
             "desc": c["desc"],
             "src": "sounds/" + out_name,
+            **({"ambient": True} if c.get("ambient") else {}),
             "duration": round(dur, 2),
             "peaks": peaks_for(samples),
         })
@@ -547,6 +548,7 @@ def build(clips, out_dir, js_out, var_name, header):
 # ---------------------------------------------------------------- clips
 CLIPS = [{'kind': 'ice',
   'id': 'inktomi-rays',
+  'ambient': True,  # loops at 30% in background on startup
   'title': 'Inktomi Ice Rays',
   'place': 'Inktomi',
   'placeId': 'inktomi',
