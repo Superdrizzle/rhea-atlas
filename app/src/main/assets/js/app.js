@@ -47,6 +47,7 @@
     if (saved && STYLE_NAMES[saved.style]) state.style = saved.style;
     if (typeof saved.hires === 'boolean') state.hires = saved.hires;
     if (typeof saved.pins === 'boolean') state.pins = saved.pins;
+    if (typeof saved.voice === 'boolean') state.voice = saved.voice;
     if (typeof saved.highres === 'boolean') state.highres = saved.highres;
   } catch (e) { /* storage unavailable — use defaults */ }
 
@@ -255,6 +256,50 @@
     if(announce) toast(state.highres?'🛰 High-res streaming on':'🛰 High-res streaming off');
   }
 
+
+  // ---------- AI voice descriptions (same Aria neural voice as Ares) ----------
+  var voiceDuckedAudio = false, voiceEl = null;
+  function speakDescription(p) {
+    if (!state.voice || !p) return;
+    var text = p.desc;
+    if (audioIsPlaying()) { voiceDuckedAudio = true; pauseAudio(); }
+    if (!voiceEl) {
+      voiceEl = new Audio();
+      voiceEl.addEventListener('ended', function () { window.aresVoiceDone(); });
+    }
+    voiceEl.onerror = function () { speakWithTts(text); };
+    voiceEl.src = 'voice/' + p.id + '.mp3';
+    var vp = voiceEl.play();
+    if (vp && typeof vp.catch === 'function') vp.catch(function () { speakWithTts(text); });
+  }
+  function speakWithTts(text) {
+    if (window.Android && typeof window.Android.speak === 'function') {
+      window.Android.speak(text);
+    } else if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.98; u.pitch = 0.95;
+      u.onend = u.onerror = function () { window.aresVoiceDone(); };
+      window.speechSynthesis.speak(u);
+    } else { window.aresVoiceDone(); }
+  }
+  function stopVoice() {
+    if (voiceEl) { voiceEl.pause(); try { voiceEl.currentTime = 0; } catch (e) {} }
+    if (window.Android && typeof window.Android.stopSpeaking === 'function') window.Android.stopSpeaking();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    window.aresVoiceDone();
+  }
+  window.aresVoiceDone = function () {
+    if (voiceDuckedAudio) { voiceDuckedAudio = false; playAudio(); }
+  };
+  function setVoice(on, announce) {
+    state.voice = !!on; savePrefs();
+    var sw = $('toggleVoice');
+    if (sw) { sw.classList.toggle('on', state.voice); sw.setAttribute('aria-checked', state.voice ? 'true' : 'false'); }
+    if (!state.voice) stopVoice();
+    if (announce) toast(state.voice ? '🔊 Voice descriptions on' : '🔇 Voice descriptions off');
+  }
+
   // ---------- Place card ----------
   function selectPlace(id, opts) {
     opts = opts || {};
@@ -282,6 +327,7 @@
       cardAudio.setAttribute('aria-label', 'Listen to ' + placeClips.length + ' original procedural sonifications for ' + p.name);
     }
     updateCardAudio();
+    speakDescription(p);
     streamPlaceImage(p);
     renderGallery(p);
 
@@ -300,6 +346,7 @@
   }
 
   function closeCard() {
+    stopVoice();
     var card = $('placeCard');
     if (!card.classList.contains('open')) return;
     card.classList.remove('open');
@@ -868,6 +915,7 @@
     $('toggleHighres').addEventListener('click', function () { setHighres(!state.highres, true); });
     $('lightbox').addEventListener('click', function () { $('lightbox').hidden = true; });
     $('toggleMarkers').addEventListener('click', function () { setPins(!state.pins, true); });
+    var tv = $('toggleVoice'); if (tv) tv.addEventListener('click', function () { setVoice(!state.voice, true); });
     $('aboutBtn').addEventListener('click', openAbout);
     $('aboutClose').addEventListener('click', closeAbout);
     $('aboutOverlay').addEventListener('click', function (e) { if (e.target === this) closeAbout(); });
